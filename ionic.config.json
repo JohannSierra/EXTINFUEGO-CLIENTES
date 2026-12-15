@@ -1,0 +1,7 @@
+{
+  "name": "EXTINFUEGO-Clientes",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}

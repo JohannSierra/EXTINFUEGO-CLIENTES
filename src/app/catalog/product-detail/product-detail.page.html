@@ -1,0 +1,393 @@
+<ion-header class="ion-no-border product-detail-header">
+  <ion-toolbar class="main-toolbar">
+    <ion-buttons slot="start">
+      <ion-button (click)="volverAlCatalogo()" class="back-nav-btn">
+        <ion-icon name="arrow-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+
+    <ion-title class="brand-title">
+      <img src="assets/EXTINFUEGO LOGO EN VECTORES.png" alt="Extinfuego" class="pdp-header-logo" height="32" />
+    </ion-title>
+
+    <ion-buttons slot="end">
+      <!-- Botón Carrito flotante en Header con Badge -->
+      <ion-button class="cart-btn" (click)="abrirCarrito()">
+        <ion-icon name="cart-outline" slot="icon-only"></ion-icon>
+        <span class="cart-badge" *ngIf="cartService.totalItems > 0">
+          {{ cartService.totalItems }}
+        </span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <!-- Barra de Breadcrumbs tipo Mercado Libre -->
+  <div class="breadcrumb-bar" *ngIf="product">
+    <div class="breadcrumb-container">
+      <a (click)="volverAlCatalogo()" class="crumb-link">Catálogo</a>
+      <span class="crumb-sep">›</span>
+      <span class="crumb-link">{{ product.tipo === 'paquete' ? 'Paquetes y Combos' : (product.categoria || 'Productos')
+        }}</span>
+      <span class="crumb-sep">›</span>
+      <span class="crumb-current">{{ product.nombre }}</span>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content class="product-detail-content">
+  <!-- Loading state -->
+  <div class="loading-state ion-text-center" *ngIf="loading">
+    <ion-spinner name="crescent" color="danger"></ion-spinner>
+    <p>Cargando información del equipo...</p>
+  </div>
+
+  <!-- Error state -->
+  <div class="error-state ion-text-center" *ngIf="!loading && error">
+    <ion-icon name="alert-circle-outline" class="error-icon"></ion-icon>
+    <h3>Producto no encontrado</h3>
+    <p>{{ error }}</p>
+    <ion-button color="danger" (click)="volverAlCatalogo()">
+      <ion-icon name="arrow-back" slot="start"></ion-icon>
+      Volver al Catálogo
+    </ion-button>
+  </div>
+
+  <!-- Main Product Detail View (Mercado Libre Style Layout) -->
+  <div class="pdp-container" *ngIf="!loading && product as prod">
+
+    <div class="pdp-grid">
+
+      <!-- COLUMNA IZQUIERDA: Galería e Imagen Principal -->
+      <div class="pdp-gallery-col">
+        <div class="main-image-card">
+          <div class="pdp-carousel-wrap" *ngIf="getGalleryImages() as imgs">
+            <ng-container *ngIf="imgs.length > 0; else noImgTpl">
+              <div #galleryTrack class="pdp-carousel-track" (scroll)="onGalleryScroll($event)">
+                <div class="pdp-carousel-slide" *ngFor="let img of imgs; let i = index">
+                  <img [src]="img" [alt]="prod.nombre + ' - foto ' + (i + 1)" class="pdp-main-img" />
+                </div>
+              </div>
+
+              <button type="button" class="pdp-nav-arrow prev" *ngIf="imgs.length > 1"
+                (click)="stepGallerySlide(-1, imgs.length, galleryTrack)" aria-label="Foto anterior">
+                <ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>
+              </button>
+              <button type="button" class="pdp-nav-arrow next" *ngIf="imgs.length > 1"
+                (click)="stepGallerySlide(1, imgs.length, galleryTrack)" aria-label="Siguiente foto">
+                <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+              </button>
+
+              <span class="pdp-carousel-counter" *ngIf="imgs.length > 1">
+                {{ activeGalleryIndex + 1 }} / {{ imgs.length }}
+              </span>
+
+              <div class="pdp-carousel-dots" *ngIf="imgs.length > 1">
+                <button type="button" class="pdp-dot" *ngFor="let img of imgs; let i = index"
+                  [class.active]="i === activeGalleryIndex"
+                  (click)="goToGallerySlide(i, galleryTrack)"
+                  [attr.aria-label]="'Ver foto ' + (i + 1)">
+                </button>
+              </div>
+            </ng-container>
+            <ng-template #noImgTpl>
+              <div class="no-image-placeholder">
+                <ion-icon name="flame-outline"></ion-icon>
+                <span>Fotografía del producto en proceso</span>
+              </div>
+            </ng-template>
+          </div>
+
+        </div>
+
+        <!-- Ficha Técnica / Especificaciones detalladas (Estilo Mercado Libre abajo de la foto en pantallas grandes) -->
+        <div class="pdp-specs-card">
+          <h3 class="specs-title">
+            <ion-icon name="document-text-outline"></ion-icon>
+            Descripción y Especificaciones
+          </h3>
+          <div class="specs-body">
+            <p class="specs-paragraph" *ngIf="prod.descripcion">{{ prod.descripcion }}</p>
+            <p class="specs-paragraph no-desc" *ngIf="!prod.descripcion">
+              Equipo de alta calidad fabricado bajo rigurosos estándares de seguridad y protección contra incendio.
+            </p>
+
+            <!-- Lista de items si es paquete -->
+            <div class="package-breakdown"
+              *ngIf="prod.tipo === 'paquete' && prod.itemsPaquete && prod.itemsPaquete.length > 0">
+              <h4 class="breakdown-title">
+                <ion-icon name="cube-outline"></ion-icon>
+                Este paquete incluye:
+              </h4>
+              <ul class="breakdown-list">
+                <li *ngFor="let it of prod.itemsPaquete">
+                  <span class="it-qty">{{ it.cantidad }}x</span>
+                  <span class="it-name">{{ it.nombre }}</span>
+                  <span class="it-pres" *ngIf="it.presentacion">({{ it.presentacion }})</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: Caja de Compra / Cotización -->
+      <div class="pdp-buybox-col">
+        <div class="buybox-card">
+
+          <!-- Categoría y condición -->
+          <div class="buybox-header">
+            <span class="condition-tag">Nuevo | Original de Fábrica</span>
+            <span class="category-badge" *ngIf="prod.tipo !== 'paquete'">
+              <ion-icon name="folder-outline"></ion-icon>
+              {{ prod.categoria || 'Equipo de Seguridad' }}
+            </span>
+            <span class="category-badge package-badge" *ngIf="prod.tipo === 'paquete'">
+              <ion-icon name="cube-outline"></ion-icon>
+              Paquete Comercial
+            </span>
+          </div>
+
+          <!-- Título del Producto -->
+          <h1 class="pdp-title">{{ prod.nombre }}</h1>
+
+          <!-- Badges de Certificación -->
+          <div class="trust-tags-row">
+            <span class="trust-tag">
+              <ion-icon name="checkmark-circle"></ion-icon>
+              Calidad Garantizada
+            </span>
+            <span class="trust-tag">
+              <ion-icon name="time-outline"></ion-icon>
+              Entrega Inmediata
+            </span>
+          </div>
+
+          <div class="buybox-divider"></div>
+
+          <!-- Bloque de Precio (normal o en oferta según presentación) -->
+          <div class="pdp-price-block" *ngIf="getPrecioActual() > 0 || getPrecioOfertaActual()">
+            <ng-container *ngIf="getPrecioOfertaActual() as oferta; else pdpNormalPriceTpl">
+              <div class="pdp-offer-row">
+                <span class="pdp-offer-badge">OFERTA</span>
+                <span class="pdp-price-old" *ngIf="getPrecioActual() > 0">
+                  {{ getPrecioActual() | currency:'MXN':'symbol':'1.0-2' }}
+                </span>
+              </div>
+              <div class="pdp-price-main is-offer">
+                {{ oferta | currency:'MXN':'symbol':'1.0-2' }}
+                <span class="pdp-currency-code">MXN</span>
+              </div>
+            </ng-container>
+            <ng-template #pdpNormalPriceTpl>
+              <div class="pdp-price-main">
+                {{ getPrecioActual() | currency:'MXN':'symbol':'1.0-2' }}
+                <span class="pdp-currency-code">MXN</span>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Selector de Presentaciones / Tallas / Capacidades -->
+          <div class="pres-selector-block"
+            *ngIf="prod.tipo !== 'paquete' && prod.presentaciones && prod.presentaciones.length > 0">
+            <div class="pres-header-row">
+              <span class="pres-label">Capacidad / Medida:</span>
+              <strong class="pres-selected-name">{{ presentacionSeleccionada }}</strong>
+            </div>
+
+            <div class="pres-options-grid">
+              <button type="button" class="pres-pill-btn"
+                [class.active]="presentacionSeleccionada === getPresNombre(pres)"
+                *ngFor="let pres of prod.presentaciones" (click)="seleccionarPresentacion(pres)">
+                <span class="pill-title">{{ getPresNombre(pres) }}</span>
+                <span class="pill-tag-check" *ngIf="presentacionSeleccionada === getPresNombre(pres)">
+                  <ion-icon name="checkmark-outline"></ion-icon>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Control de Cantidad (Estilo Mercado Libre) -->
+          <div class="qty-selector-block">
+            <span class="qty-label">Cantidad:</span>
+            <div class="qty-control">
+              <button type="button" class="qty-btn" (click)="decrementarCantidad()" [disabled]="cantidad <= 1">
+                <ion-icon name="remove-outline"></ion-icon>
+              </button>
+              <span class="qty-val">{{ cantidad }}</span>
+              <button type="button" class="qty-btn" (click)="incrementarCantidad()">
+                <ion-icon name="add-outline"></ion-icon>
+              </button>
+            </div>
+            <span class="stock-hint">Disponible en inventario</span>
+          </div>
+
+          <!-- Botones de Acción / Cotización -->
+          <div class="action-buttons-wrap">
+            <!-- Botón 1: Agregar a Cotización (Carrito) -->
+            <button type="button" class="btn-add-cart" (click)="agregarAlCarrito()">
+              <ion-icon name="cart-outline"></ion-icon>
+              <span>Agregar al Carrito</span>
+            </button>
+
+            <!-- Botón 2: Cotizar Directo por WhatsApp -->
+            <button type="button" class="btn-whatsapp-direct" (click)="contactarWhatsAppDirecto()">
+              <ion-icon name="logo-whatsapp"></ion-icon>
+              <span>Pedir Directo por WhatsApp</span>
+            </button>
+          </div>
+
+          <!-- Beneficios / Garantías (Estilo Mercado Libre) -->
+          <div class="benefits-list">
+            <div class="benefit-item">
+              <ion-icon name="car-outline" class="benefit-icon"></ion-icon>
+              <div class="benefit-text">
+                <strong>Servicio y Envío a Domicilio</strong>
+                <span>Entregamos e instalamos en Aguascalientes y zona metropolitana.</span>
+              </div>
+            </div>
+
+            <div class="benefit-item">
+              <ion-icon name="ribbon-outline" class="benefit-icon"></ion-icon>
+              <div class="benefit-text">
+                <strong>Certificado y Dictamen Oficial</strong>
+                <span>Cumplimiento con Protección Civil y Normativa STPS.</span>
+              </div>
+            </div>
+
+            <div class="benefit-item">
+              <ion-icon name="call-outline" class="benefit-icon"></ion-icon>
+              <div class="benefit-text">
+                <strong>Asesoría Técnica Especializada</strong>
+                <span>Te indicamos qué equipo requiere tu negocio según su giro y dimensiones.</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN: PRODUCTOS RELACIONADOS (Tipo Mercado Libre "Quienes vieron este producto también compraron") -->
+    <section class="related-products-section" *ngIf="productosRelacionados.length > 0">
+      <div class="section-header-row">
+        <div class="section-title-group">
+          <span class="sub-heading">Recomendaciones para tu negocio</span>
+          <h2 class="section-title">Productos Relacionados y Complementos</h2>
+        </div>
+      </div>
+
+      <div class="related-grid">
+        <div class="related-card" *ngFor="let item of productosRelacionados" (click)="verProducto(item.id)">
+          <div class="related-thumb-wrap">
+            <img [src]="item.imagenBase64" [alt]="item.nombre" *ngIf="item.imagenBase64" class="related-img" />
+            <div class="related-placeholder" *ngIf="!item.imagenBase64">
+              <ion-icon name="flame-outline"></ion-icon>
+            </div>
+            <span class="related-tag">{{ item.tipo === 'paquete' ? 'Combo' : (item.categoria || 'Equipo') }}</span>
+          </div>
+
+          <div class="related-info">
+            <h4 class="related-title">{{ item.nombre }}</h4>
+            <div class="related-pres-hint" *ngIf="item.presentaciones && item.presentaciones.length > 0">
+              <span>{{ item.presentaciones.length }} opciones disponibles</span>
+            </div>
+            <div class="related-cta">
+              <span>Ver detalles</span>
+              <ion-icon name="chevron-forward-outline"></ion-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+</ion-content>
+
+<!-- Dialog Nativo: Lista de Cotización -->
+<dialog #cartDialog class="native-dialog cart-dialog" closedby="any" aria-labelledby="pd-cart-dialog-title"
+  (click)="onDialogBackdropClick($event)">
+  <div class="dialog-surface">
+    <header class="dialog-header">
+      <h2 id="pd-cart-dialog-title">Mi Carrito</h2>
+      <button type="button" class="dialog-close-btn" (click)="cerrarCarrito()" aria-label="Cerrar lista de cotización">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+
+    <div class="dialog-body">
+      <div class="empty-cart-state" *ngIf="cartService.items.length === 0">
+        <ion-icon name="document-text-outline" class="state-icon" aria-hidden="true"></ion-icon>
+        <h3>Tu lista está vacía</h3>
+        <p>Agrega extintores, paquetes o equipo de protección para solicitar una cotización personalizada.</p>
+        <button type="button" class="secondary-action-btn" (click)="cerrarCarrito()">
+          Volver
+        </button>
+      </div>
+
+      <div class="cart-content-wrap" *ngIf="cartService.items.length > 0">
+        <div class="cart-summary-bar">
+          <span><strong>{{ cartService.totalItems }}</strong> {{ cartService.totalItems === 1 ? 'artículo' : 'artículos'
+            }}</span>
+
+          <button type="button" class="text-muted-btn" *ngIf="!confirmandoVaciar" (click)="confirmandoVaciar = true">
+            Vaciar lista
+          </button>
+
+          <div class="confirm-clear-inline" *ngIf="confirmandoVaciar">
+            <span>¿Vaciar todo?</span>
+            <button type="button" class="confirm-yes-btn" (click)="confirmarVaciarCarrito()">Sí</button>
+            <button type="button" class="confirm-no-btn" (click)="confirmandoVaciar = false" autofocus>No</button>
+          </div>
+        </div>
+
+        <ul class="cart-items-list">
+          <li class="cart-item-row" *ngFor="let item of cartService.items; let i = index">
+            <div class="cart-item-thumb">
+              <img *ngIf="item.imagenBase64" [src]="item.imagenBase64" [alt]="item.nombre" />
+              <ion-icon *ngIf="!item.imagenBase64" [name]="item.tipo === 'paquete' ? 'cube-outline' : 'flame-outline'"
+                aria-hidden="true"></ion-icon>
+            </div>
+
+            <div class="cart-item-info">
+              <div class="cart-item-top">
+                <h4 class="item-name">{{ item.nombre }}</h4>
+                <button type="button" class="remove-item-btn" (click)="cartService.eliminar(i)"
+                  [attr.aria-label]="'Quitar ' + item.nombre + ' de la lista'">
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+              <p class="item-pres" *ngIf="item.presentacionSeleccionada">
+                {{ item.presentacionSeleccionada }}
+              </p>
+
+              <div class="cart-qty-controls">
+                <button type="button" class="qty-btn" (click)="cartService.cambiarCantidad(i, -1)"
+                  [attr.aria-label]="'Disminuir cantidad de ' + item.nombre">
+                  −
+                </button>
+                <input type="number" class="qty-input" min="1" max="999" [value]="item.cantidad"
+                  (change)="actualizarCantidadInput(i, $event)" [attr.aria-label]="'Cantidad de ' + item.nombre" />
+                <button type="button" class="qty-btn" (click)="cartService.cambiarCantidad(i, 1)"
+                  [attr.aria-label]="'Aumentar cantidad de ' + item.nombre">
+                  +
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+
+        <footer class="cart-footer-cta">
+          <button type="button" class="whatsapp-cta-btn full-width" (click)="enviarCotizacionWhatsApp()">
+            <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+            Enviar pedido por WhatsApp
+          </button>
+          <p class="cart-secure-note">
+            Sin compromiso de compra. Respuesta directa del equipo de Extinfuego.
+          </p>
+        </footer>
+      </div>
+    </div>
+  </div>
+</dialog>

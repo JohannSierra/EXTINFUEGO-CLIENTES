@@ -1,0 +1,385 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="catalog-toolbar">
+    <div class="header-inner">
+      <div class="brand-title-wrap">
+        <img src="assets/EXTINFUEGO LOGO EN VECTORES.png" alt="Extinfuego" class="brand-logo-header" height="54" />
+      </div>
+
+      <div class="header-controls-group">
+        <button type="button" class="search-icon-toggle-btn" *ngIf="!mostrarBuscador" (click)="mostrarBuscador = true"
+          aria-label="Abrir buscador" title="Buscar">
+          <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        </button>
+
+        <div class="search-field-wrap" *ngIf="mostrarBuscador">
+          <ion-icon name="search-outline" class="search-icon" aria-hidden="true"></ion-icon>
+          <input type="search" class="catalog-search-input" [(ngModel)]="busqueda" placeholder="Buscar"
+            aria-label="Buscar en el catálogo" autofocus />
+          <button type="button" class="clear-search-btn" (click)="busqueda = ''; mostrarBuscador = false"
+            aria-label="Cerrar búsqueda">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+
+        <div class="category-picker-wrap" *ngIf="categoriasDisponibles.length > 0">
+          <button type="button" class="category-trigger-btn" [class.has-filter]="categoriaSeleccionada !== 'todas'"
+            (click)="abrirSelectorCategorias()" aria-haspopup="dialog"
+            [attr.aria-label]="'Filtrar por categoría: ' + (categoriaSeleccionada === 'todas' ? 'Todas' : categoriaSeleccionada)">
+            <ion-icon name="funnel-outline" aria-hidden="true"></ion-icon>
+            <span class="cat-trigger-text">
+              {{ categoriaSeleccionada === 'todas' ? 'Todas las categorías' : categoriaSeleccionada }}
+            </span>
+            <ion-icon name="chevron-down-outline" class="cat-chevron" aria-hidden="true"></ion-icon>
+          </button>
+
+          <button type="button" class="clear-cat-btn" *ngIf="categoriaSeleccionada !== 'todas'"
+            (click)="seleccionarCategoria('todas')" aria-label="Quitar filtro de categoría" title="Ver todas">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="cart-header-btn" (click)="abrirCarrito()"
+        [attr.aria-label]="'Abrir carrito (' + cartService.totalItems + ' artículos)'">
+        <ion-icon name="cart-outline" aria-hidden="true"></ion-icon>
+        <span class="cart-btn-label">Carrito</span>
+        <span class="cart-count-pill" *ngIf="cartService.totalItems > 0">{{ cartService.totalItems }}</span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="catalog-content">
+  <main class="catalog-main">
+
+    <!-- Estado de Carga -->
+    <div class="state-box" *ngIf="loading" role="status" aria-live="polite">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Cargando catálogo...</p>
+    </div>
+
+    <!-- Estado Vacío (Sin productos en DB) -->
+    <div class="state-box" *ngIf="!loading && products.length === 0">
+      <ion-icon name="file-tray-outline" class="state-icon" aria-hidden="true"></ion-icon>
+      <h2>Catálogo en actualización</h2>
+      <p>Estamos incorporando los nuevos lotes de extintores y paquetes. Escríbenos para asesoría inmediata.</p>
+      <button type="button" class="whatsapp-cta-btn" (click)="contactarAsesorWhatsApp()">
+        <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+        Contactar a un Asesor
+      </button>
+    </div>
+
+    <!-- Estado Sin Coincidencias -->
+    <div class="state-box" *ngIf="!loading && products.length > 0 && productosFiltrados.length === 0">
+      <ion-icon name="search-outline" class="state-icon" aria-hidden="true"></ion-icon>
+      <h2>Sin coincidencias</h2>
+      <p *ngIf="busqueda.trim().length > 0">
+        No encontramos resultados para "{{ busqueda.trim() }}" en esta vista.
+      </p>
+      <p *ngIf="busqueda.trim().length === 0">
+        No hay artículos disponibles en esta categoría.
+      </p>
+      <button type="button" class="secondary-action-btn" (click)="limpiarFiltros()">
+        Ver todo el catálogo
+      </button>
+    </div>
+
+    <!-- Grid Minimalista de Productos y Paquetes -->
+    <section class="catalog-grid" *ngIf="!loading && productosFiltrados.length > 0" aria-label="Lista de productos">
+      <article class="catalog-card" [class.is-package]="prod.tipo === 'paquete'"
+        *ngFor="let prod of productosFiltrados; trackBy: trackByProductId">
+
+        <!-- Foto del producto (clickeable y accesible por teclado) -->
+        <button type="button" class="card-media-trigger" (click)="abrirDetalle(prod)"
+          [attr.aria-label]="'Ver ficha técnica de ' + prod.nombre">
+          <img *ngIf="prod.imagenBase64" [src]="prod.imagenBase64" [alt]="prod.nombre" class="catalog-thumb-img"
+            loading="lazy" decoding="async" />
+          <div class="no-img-placeholder" *ngIf="!prod.imagenBase64" aria-hidden="true">
+            <ion-icon [name]="prod.tipo === 'paquete' ? 'cube-outline' : 'flame-outline'"></ion-icon>
+          </div>
+        </button>
+
+        <!-- Cuerpo de la Tarjeta -->
+        <div class="catalog-card-body">
+          <div class="card-meta-row">
+            <span class="meta-category">
+              {{ prod.tipo === 'paquete' ? 'Paquete' : (prod.categoria || 'Equipo contra incendio') }}
+            </span>
+            <span class="offer-badge-inline" *ngIf="getPrecioOfertaResumen(prod)">OFERTA</span>
+            <span class="in-cart-indicator" *ngIf="!getPrecioOfertaResumen(prod) && cartService.cantidadDeProducto(prod.id) > 0">
+              En lista ({{ cartService.cantidadDeProducto(prod.id) }})
+            </span>
+          </div>
+
+          <h3 class="product-title">
+            <button type="button" class="title-link-btn" (click)="abrirDetalle(prod)">
+              {{ prod.nombre }}
+            </button>
+          </h3>
+
+          <div class="card-price-row">
+            <ng-container *ngIf="getPrecioOfertaResumen(prod) as precioOfertaTxt; else normalPriceTpl">
+              <div class="offer-price-group">
+                <span class="card-price offer-price">{{ precioOfertaTxt }}</span>
+                <span class="card-price-old" *ngIf="getPrecioResumen(prod)">{{ getPrecioResumen(prod) }}</span>
+              </div>
+            </ng-container>
+            <ng-template #normalPriceTpl>
+              <span class="card-price" *ngIf="getPrecioResumen(prod)">{{ getPrecioResumen(prod) }}</span>
+            </ng-template>
+            <span class="pres-count-tag"
+              *ngIf="prod.tipo !== 'paquete' && prod.presentaciones && prod.presentaciones.length > 1">
+              {{ prod.presentaciones.length }} presentaciones
+            </span>
+            <span class="pres-count-tag"
+              *ngIf="prod.tipo === 'paquete' && prod.itemsPaquete && prod.itemsPaquete.length > 0">
+              {{ prod.itemsPaquete.length }} componentes
+            </span>
+          </div>
+
+          <!-- Acciones -->
+          <button type="button" class="add-cart-btn" (click)="agregarAlCarritoRapido(prod, $event)">
+            + Agregar al carrito
+          </button>
+
+        </div>
+      </article>
+    </section>
+  </main>
+</ion-content>
+
+<ion-footer class="catalog-footer ion-no-border">
+  <div class="footer-inner">
+    <div class="type-tabs" role="tablist" aria-label="Tipo de catálogo">
+      <button type="button" role="tab" class="type-tab" [class.active]="tipoFiltro === 'individual'"
+        [attr.aria-selected]="tipoFiltro === 'individual'" (click)="cambiarTipoFiltro('individual')">
+        <ion-icon name="shield-outline" aria-hidden="true"></ion-icon>
+        <span>Productos</span>
+        <span class="tab-count">{{ productosIndividualesCount }}</span>
+      </button>
+      <button type="button" role="tab" class="type-tab" [class.active]="tipoFiltro === 'paquete'"
+        [attr.aria-selected]="tipoFiltro === 'paquete'" (click)="cambiarTipoFiltro('paquete')">
+        <ion-icon name="cube-outline" aria-hidden="true"></ion-icon>
+        <span>Paquetes</span>
+        <span class="tab-count">{{ paquetesCount }}</span>
+      </button>
+    </div>
+  </div>
+</ion-footer>
+
+<!-- Dialog Nativo: Selector Rápido de Categoría -->
+<dialog #categoryDialog class="native-dialog category-dialog" closedby="any" aria-labelledby="cat-dialog-title"
+  (click)="onDialogBackdropClick($event, 'category')">
+  <div class="dialog-surface">
+    <header class="dialog-header">
+      <h2 id="cat-dialog-title">Elegir categoría</h2>
+      <button type="button" class="dialog-close-btn" (click)="cerrarSelectorCategorias()"
+        aria-label="Cerrar selector de categorías">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+
+    <div class="category-dialog-search">
+      <div class="search-field-wrap">
+        <ion-icon name="search-outline" class="search-icon" aria-hidden="true"></ion-icon>
+        <input type="search" class="catalog-search-input" [(ngModel)]="busquedaCategoria"
+          placeholder="Buscar categoría..." aria-label="Buscar categoría" autofocus />
+        <button type="button" class="clear-search-btn" *ngIf="busquedaCategoria" (click)="busquedaCategoria = ''"
+          aria-label="Limpiar búsqueda de categoría">
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="dialog-body category-options-body">
+      <button type="button" class="cat-option-row" [class.active]="categoriaSeleccionada === 'todas'"
+        *ngIf="!busquedaCategoria.trim()" (click)="seleccionarCategoriaDesdeDialog('todas')">
+        <span class="cat-opt-name">Todas las categorías</span>
+        <span class="cat-opt-right">
+          <span class="cat-opt-count">{{ contarPorCategoria('todas') }}</span>
+          <ion-icon name="checkmark-outline" *ngIf="categoriaSeleccionada === 'todas'" aria-hidden="true"></ion-icon>
+        </span>
+      </button>
+
+      <button type="button" class="cat-option-row" *ngFor="let cat of categoriasFiltradasModal"
+        [class.active]="categoriaSeleccionada === cat" (click)="seleccionarCategoriaDesdeDialog(cat)">
+        <span class="cat-opt-name">{{ cat }}</span>
+        <span class="cat-opt-right">
+          <span class="cat-opt-count">{{ contarPorCategoria(cat) }}</span>
+          <ion-icon name="checkmark-outline" *ngIf="categoriaSeleccionada === cat" aria-hidden="true"></ion-icon>
+        </span>
+      </button>
+
+      <p class="cat-empty-msg" *ngIf="categoriasFiltradasModal.length === 0">
+        No hay categorías que coincidan con "{{ busquedaCategoria.trim() }}".
+      </p>
+    </div>
+  </div>
+</dialog>
+
+<!-- Dialog Nativo: Selector Rápido de Capacidad -->
+<dialog #capacityDialog class="native-dialog capacity-dialog" closedby="any" aria-labelledby="capacity-dialog-title"
+  (click)="onDialogBackdropClick($event, 'capacity')">
+  <div class="dialog-surface" *ngIf="productoParaCapacidad">
+    <header class="dialog-header">
+      <div>
+        <h2 id="capacity-dialog-title">Selecciona capacidad</h2>
+        <p class="dialog-subtitle">{{ productoParaCapacidad.nombre }}</p>
+      </div>
+      <button type="button" class="dialog-close-btn" (click)="cerrarSelectorCapacidad()" aria-label="Cerrar selector">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+
+    <div class="capacity-options-list">
+      <button type="button" class="capacity-option-btn" *ngFor="let pres of productoParaCapacidad.presentaciones"
+        (click)="confirmarCapacidadYAgregar(pres)">
+        <span>{{ getPresNombre(pres) }}</span>
+        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Dialog Nativo: Lista de Cotización -->
+<dialog #cartDialog class="native-dialog cart-dialog" closedby="any" aria-labelledby="cart-dialog-title"
+  (click)="onDialogBackdropClick($event, 'cart')">
+  <div class="dialog-surface">
+    <header class="dialog-header">
+      <h2 id="cart-dialog-title">Mi Carrito</h2>
+      <button type="button" class="dialog-close-btn" (click)="cerrarCarrito()" aria-label="Cerrar lista de cotización">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+
+    <div class="dialog-body">
+      <!-- Carrito Vacío -->
+      <div class="empty-cart-state" *ngIf="cartService.items.length === 0">
+        <ion-icon name="document-text-outline" class="state-icon" aria-hidden="true"></ion-icon>
+        <h3>Tu lista está vacía</h3>
+        <p>Explora el catálogo y agrega los extintores o paquetes que necesitas cotizar.</p>
+        <button type="button" class="secondary-action-btn" (click)="cerrarCarrito()">
+          Explorar catálogo
+        </button>
+      </div>
+
+      <!-- Artículos en Cotización -->
+      <div class="cart-content-wrap" *ngIf="cartService.items.length > 0">
+        <div class="cart-summary-bar">
+          <span><strong>{{ cartService.totalItems }}</strong> {{ cartService.totalItems === 1 ? 'artículo' : 'artículos'
+            }}</span>
+
+          <button type="button" class="text-muted-btn" *ngIf="!confirmandoVaciar" (click)="solicitarVaciarCarrito()">
+            Vaciar lista
+          </button>
+
+          <div class="confirm-clear-inline" *ngIf="confirmandoVaciar">
+            <span>¿Vaciar todo?</span>
+            <button type="button" class="confirm-yes-btn" (click)="confirmarVaciarCarrito()">Sí</button>
+            <button type="button" class="confirm-no-btn" (click)="cancelarVaciarCarrito()" autofocus>No</button>
+          </div>
+        </div>
+
+        <ul class="cart-items-list">
+          <li class="cart-item-row" *ngFor="let item of cartService.items; let i = index">
+            <div class="cart-item-thumb">
+              <img *ngIf="item.imagenBase64" [src]="item.imagenBase64" [alt]="item.nombre" />
+              <ion-icon *ngIf="!item.imagenBase64" [name]="item.tipo === 'paquete' ? 'cube-outline' : 'flame-outline'"
+                aria-hidden="true"></ion-icon>
+            </div>
+
+            <div class="cart-item-info">
+              <div class="cart-item-top">
+                <h4 class="item-name">{{ item.nombre }}</h4>
+                <button type="button" class="remove-item-btn" (click)="cartService.eliminar(i)"
+                  [attr.aria-label]="'Quitar ' + item.nombre + ' de la lista'">
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+              <p class="item-pres" *ngIf="item.presentacionSeleccionada">
+                {{ item.presentacionSeleccionada }}
+              </p>
+              <p class="item-price-line" style="margin:2px 0 6px; font-weight:800; font-size:0.88rem; color:#ef2929;">
+                {{ ((item.precio || 0) * item.cantidad) | currency:'MXN':'symbol':'1.2-2' }}
+                <small *ngIf="item.cantidad > 1" style="opacity:0.7; font-weight:600;">
+                  ({{ (item.precio || 0) | currency:'MXN':'symbol':'1.2-2' }} c/u)
+                </small>
+              </p>
+
+              <div class="cart-qty-controls">
+                <button type="button" class="qty-btn" (click)="cartService.cambiarCantidad(i, -1)"
+                  [attr.aria-label]="'Disminuir cantidad de ' + item.nombre">
+                  −
+                </button>
+                <input type="number" class="qty-input" min="1" max="999" [value]="item.cantidad"
+                  (change)="actualizarCantidadInput(i, $event)" [attr.aria-label]="'Cantidad de ' + item.nombre" />
+                <button type="button" class="qty-btn" (click)="cartService.cambiarCantidad(i, 1)"
+                  [attr.aria-label]="'Aumentar cantidad de ' + item.nombre">
+                  +
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+
+        <footer class="cart-footer-cta">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.96rem;">
+            <span>Total estimado:</span>
+            <strong>{{ cartService.totalPrecio | currency:'MXN':'symbol':'1.2-2' }}</strong>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button type="button" (click)="pedidoCliente.metodoPago = 'efectivo'"
+              [style.background]="pedidoCliente.metodoPago === 'efectivo' ? '#ef2929' : 'transparent'"
+              [style.color]="pedidoCliente.metodoPago === 'efectivo' ? '#fff' : 'inherit'"
+              style="flex:1; padding:7px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.8rem; font-weight:700; cursor:pointer;">
+              Efectivo
+            </button>
+            <button type="button" (click)="pedidoCliente.metodoPago = 'transferencia'"
+              [style.background]="pedidoCliente.metodoPago === 'transferencia' ? '#ef2929' : 'transparent'"
+              [style.color]="pedidoCliente.metodoPago === 'transferencia' ? '#fff' : 'inherit'"
+              style="flex:1; padding:7px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.8rem; font-weight:700; cursor:pointer;">
+              Transferencia
+            </button>
+          </div>
+          <div *ngIf="pedidoCliente.metodoPago === 'transferencia'"
+            style="padding:8px 10px; border-radius:8px; background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.35); font-size:0.78rem; margin-bottom:10px;">
+            <strong>Datos de transferencia (Prueba):</strong><br />
+            Banco: BBVA • CLABE: <strong>0123 4567 8901 234567</strong><br />
+            Titular: Extinfuego S.A. de C.V.
+          </div>
+
+          <div *ngIf="mostrandoFormPedido" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px; padding:10px; border-radius:10px; border:1px solid var(--app-border-color);">
+            <input type="text" [(ngModel)]="pedidoCliente.nombre" placeholder="Tu nombre completo *"
+              style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+            <input type="tel" [(ngModel)]="pedidoCliente.telefono" placeholder="Teléfono / WhatsApp (10 dígitos) *"
+              style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+            <input type="text" [(ngModel)]="pedidoCliente.empresa" placeholder="Empresa / Negocio (opcional)"
+              style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+            <button type="button" class="whatsapp-cta-btn full-width" style="background:#ef2929;" [disabled]="enviandoPedido"
+              (click)="confirmarPedidoAutomatico()">
+              {{ enviandoPedido ? 'Registrando...' : 'Confirmar Pedido (Folio)' }}
+            </button>
+          </div>
+
+          <div *ngIf="folioPedidoCreado" style="margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(16,185,129,0.14); text-align:center;">
+            <strong>¡Pedido registrado! Folio: {{ folioPedidoCreado }}</strong>
+          </div>
+
+          <button type="button" class="secondary-action-btn full-width" style="margin-bottom:8px;"
+            *ngIf="!mostrandoFormPedido" (click)="mostrandoFormPedido = true; folioPedidoCreado = ''">
+            Registrar Pedido Automático
+          </button>
+
+          <button type="button" class="whatsapp-cta-btn full-width" (click)="enviarCotizacionPorWhatsApp()">
+            <ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>
+            Enviar pedido por WhatsApp
+          </button>
+          <p class="cart-secure-note">
+            Sin compromiso de compra. Respuesta directa del equipo de Extinfuego.
+          </p>
+        </footer>
+      </div>
+    </div>
+  </div>
+</dialog>
