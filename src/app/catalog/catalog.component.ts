@@ -355,7 +355,7 @@ export class CatalogComponent implements OnInit, OnDestroy {
   }
 
   enviarCotizacionPorWhatsApp() {
-    const mensaje = this.cartService.generarMensajeWhatsApp();
+    const mensaje = this.cartService.generarMensajeWhatsApp(this.pedidoCliente.metodoPago);
     if (!mensaje) {
       this.mostrarToast('Tu lista de cotización está vacía.', 'warning');
       return;

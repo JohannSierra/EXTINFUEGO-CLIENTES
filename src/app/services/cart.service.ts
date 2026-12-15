@@ -148,7 +148,7 @@ export class CartService {
     this.guardarCarrito();
   }
 
-  public generarMensajeWhatsApp(): string {
+  public generarMensajeWhatsApp(metodoPago?: 'efectivo' | 'transferencia'): string {
     const items = this.itemsSubject.value;
     if (items.length === 0) return '';
 
@@ -157,14 +157,22 @@ export class CartService {
     items.forEach((it, idx) => {
       const tipoIcon = it.tipo === 'paquete' ? '📦 *[PAQUETE]*' : '🧯';
       const presInfo = it.presentacionSeleccionada ? ` (${it.presentacionSeleccionada})` : '';
-      msg += `${idx + 1}. ${tipoIcon} *${it.nombre}*${presInfo} — *Cant:* ${it.cantidad}\n`;
+      const subtotalItem = (Number(it.precio) || 0) * it.cantidad;
+      const precioInfo = subtotalItem > 0 ? ` — $${subtotalItem.toFixed(2)} MXN` : '';
+      msg += `${idx + 1}. ${tipoIcon} *${it.nombre}*${presInfo} — *Cant:* ${it.cantidad}${precioInfo}\n`;
       if (it.tipo === 'paquete' && it.itemsPaquete && it.itemsPaquete.length > 0) {
         msg += `   _Incluye: ${it.itemsPaquete.map(ip => `${ip.cantidad}x ${ip.nombre}`).join(', ')}_\n`;
       }
     });
 
+    const totalEstimado = items.reduce((acc, it) => acc + (Number(it.precio) || 0) * it.cantidad, 0);
     msg += `\n📍 *Total de partidas:* ${items.length} (Total de piezas/paquetes: ${this.totalItems})\n`;
-    msg += `¿Podrían brindarme información sobre existencias, entrega y cotización formal? Gracias.`;
+    if (totalEstimado > 0) {
+      msg += `💰 *Total estimado:* $${totalEstimado.toFixed(2)} MXN\n`;
+    }
+    const metodoTxt = metodoPago === 'transferencia' ? 'Transferencia bancaria' : 'Efectivo';
+    msg += `💳 *Método de pago deseado:* ${metodoTxt}\n`;
+    msg += `\n¿Podrían brindarme información sobre existencias, entrega y cotización formal? Gracias.`;
 
     return msg;
   }
