@@ -253,8 +253,24 @@
     </header>
 
     <div class="dialog-body">
+      <!-- Confirmación de Pedido Automático -->
+      <div class="empty-cart-state" *ngIf="folioPedidoCreado" style="padding:28px 18px;">
+        <ion-icon name="checkmark-circle" style="font-size:56px; color:#10b981; margin-bottom:10px;" aria-hidden="true"></ion-icon>
+        <h3 style="margin:0 0 8px;">¡Tu pedido ha sido realizado!</h3>
+        <p style="margin:0 0 10px; opacity:0.9;">En breve se comunicarán contigo para confirmar tu entrega.</p>
+        <div style="display:inline-block; padding:8px 14px; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:14px;">
+          <strong>Folio: {{ folioPedidoCreado }}</strong>
+          <div style="font-size:0.8rem; opacity:0.85; margin-top:2px;">
+            Método de pago: {{ pedidoCliente.metodoPago === 'transferencia' ? 'Transferencia bancaria' : 'Efectivo' }}
+          </div>
+        </div>
+        <button type="button" class="secondary-action-btn" (click)="folioPedidoCreado = ''; cerrarCarrito()">
+          Seguir explorando
+        </button>
+      </div>
+
       <!-- Carrito Vacío -->
-      <div class="empty-cart-state" *ngIf="cartService.items.length === 0">
+      <div class="empty-cart-state" *ngIf="cartService.items.length === 0 && !folioPedidoCreado">
         <ion-icon name="document-text-outline" class="state-icon" aria-hidden="true"></ion-icon>
         <h3>Tu lista está vacía</h3>
         <p>Explora el catálogo y agrega los extintores o paquetes que necesitas cotizar.</p>

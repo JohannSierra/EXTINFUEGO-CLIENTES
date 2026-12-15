@@ -318,16 +318,26 @@ export class CatalogComponent implements OnInit, OnDestroy {
   }
 
   confirmarPedidoAutomatico(): void {
-    if (!this.pedidoCliente.nombre.trim() || !this.pedidoCliente.telefono.trim() || this.cartService.items.length === 0) {
+    if (this.enviandoPedido) return;
+    if (!this.pedidoCliente.nombre.trim() || !this.pedidoCliente.telefono.trim()) {
+      void this.mostrarToast('Ingresa tu nombre completo y teléfono para registrar tu pedido.', 'warning');
+      return;
+    }
+    if (this.cartService.items.length === 0) {
+      void this.mostrarToast('Tu lista está vacía.', 'warning');
       return;
     }
     this.enviandoPedido = true;
+    this.cdr.detectChanges();
     const total = this.cartService.totalPrecio;
+    const metodoTxt = this.pedidoCliente.metodoPago === 'transferencia' ? 'Transferencia bancaria' : 'Efectivo';
     const payload = {
       clienteNombre: this.pedidoCliente.nombre.trim(),
       clienteTelefono: this.pedidoCliente.telefono.trim(),
       clienteEmpresa: this.pedidoCliente.empresa.trim(),
       origen: 'catalogo_extinfuego',
+      metodoPago: this.pedidoCliente.metodoPago,
+      notasGenerales: `Método de pago deseado: ${metodoTxt}`,
       subtotal: total,
       descuento: 0,
       total,
@@ -347,9 +357,13 @@ export class CatalogComponent implements OnInit, OnDestroy {
         this.mostrandoFormPedido = false;
         this.folioPedidoCreado = res?.order?.folio || 'REGISTRADO';
         this.cartService.vaciar();
+        this.cdr.detectChanges();
+        void this.mostrarToast(`¡Tu pedido ha sido realizado! Folio: ${this.folioPedidoCreado}. En breve se comunicarán contigo.`, 'success');
       },
-      error: () => {
+      error: (err) => {
         this.enviandoPedido = false;
+        this.cdr.detectChanges();
+        void this.mostrarToast(err?.error?.error || 'No se pudo registrar tu pedido. Intenta de nuevo.', 'danger');
       }
     });
   }
