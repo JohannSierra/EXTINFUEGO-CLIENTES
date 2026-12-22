@@ -372,6 +372,42 @@
               style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
             <input type="text" [(ngModel)]="pedidoCliente.empresa" placeholder="Empresa / Negocio (opcional)"
               style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+
+            <div style="margin-top:4px;">
+              <div style="font-size:0.78rem; font-weight:600; margin-bottom:6px; opacity:0.85;">¿Requiere comprobante?</div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" (click)="pedidoCliente.tipoComprobante = 'ninguno'"
+                  [style.background]="pedidoCliente.tipoComprobante === 'ninguno' ? '#ef2929' : 'transparent'"
+                  [style.color]="pedidoCliente.tipoComprobante === 'ninguno' ? '#fff' : 'inherit'"
+                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  Sin comprobante
+                </button>
+                <button type="button" (click)="pedidoCliente.tipoComprobante = 'nota'"
+                  [style.background]="pedidoCliente.tipoComprobante === 'nota' ? '#ef2929' : 'transparent'"
+                  [style.color]="pedidoCliente.tipoComprobante === 'nota' ? '#fff' : 'inherit'"
+                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  Nota
+                </button>
+                <button type="button" (click)="pedidoCliente.tipoComprobante = 'factura'"
+                  [style.background]="pedidoCliente.tipoComprobante === 'factura' ? '#ef2929' : 'transparent'"
+                  [style.color]="pedidoCliente.tipoComprobante === 'factura' ? '#fff' : 'inherit'"
+                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  Factura
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="pedidoCliente.tipoComprobante === 'factura'" style="display:flex; flex-direction:column; gap:6px; padding-top:4px;">
+              <input type="text" [(ngModel)]="pedidoCliente.rfc" placeholder="RFC (opcional)"
+                style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+              <input type="text" [(ngModel)]="pedidoCliente.razonSocial" placeholder="Razón social"
+                style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+              <input type="text" [(ngModel)]="pedidoCliente.codigoPostal" placeholder="Código Postal fiscal"
+                style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+              <input type="email" [(ngModel)]="pedidoCliente.correoFactura" placeholder="Correo para recibir factura"
+                style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
+            </div>
+
             <button type="button" class="whatsapp-cta-btn full-width" style="background:#ef2929;" [disabled]="enviandoPedido"
               (click)="confirmarPedidoAutomatico()">
               {{ enviandoPedido ? 'Registrando...' : 'Confirmar Pedido (Folio)' }}

@@ -27,7 +27,19 @@ export class CatalogComponent implements OnInit, OnDestroy {
   mostrandoFormPedido = false;
   enviandoPedido = false;
   folioPedidoCreado = '';
-  pedidoCliente = { nombre: '', telefono: '', empresa: '', metodoPago: 'efectivo' as 'efectivo' | 'transferencia' };
+  pedidoCliente = {
+    nombre: '',
+    telefono: '',
+    empresa: '',
+    metodoPago: 'efectivo' as 'efectivo' | 'transferencia',
+    tipoComprobante: 'ninguno' as 'ninguno' | 'nota' | 'factura',
+    rfc: '',
+    razonSocial: '',
+    usoCfdi: 'G03',
+    regimenFiscal: '',
+    correoFactura: '',
+    codigoPostal: ''
+  };
   busquedaCategoria = '';
   loading = true;
 
@@ -331,13 +343,26 @@ export class CatalogComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
     const total = this.cartService.totalPrecio;
     const metodoTxt = this.pedidoCliente.metodoPago === 'transferencia' ? 'Transferencia bancaria' : 'Efectivo';
+    const comprobante = this.pedidoCliente.tipoComprobante || 'ninguno';
+    const datosFiscales = comprobante === 'factura'
+      ? {
+          rfc: this.pedidoCliente.rfc.trim().toUpperCase(),
+          razonSocial: this.pedidoCliente.razonSocial.trim(),
+          usoCfdi: this.pedidoCliente.usoCfdi.trim().toUpperCase(),
+          regimenFiscal: this.pedidoCliente.regimenFiscal.trim(),
+          correoFactura: this.pedidoCliente.correoFactura.trim(),
+          codigoPostal: this.pedidoCliente.codigoPostal.trim()
+        }
+      : null;
     const payload = {
       clienteNombre: this.pedidoCliente.nombre.trim(),
       clienteTelefono: this.pedidoCliente.telefono.trim(),
       clienteEmpresa: this.pedidoCliente.empresa.trim(),
       origen: 'catalogo_extinfuego',
       metodoPago: this.pedidoCliente.metodoPago,
-      notasGenerales: `Método de pago deseado: ${metodoTxt}`,
+      tipoComprobante: comprobante,
+      datosFiscales,
+      notasGenerales: `Método de pago deseado: ${metodoTxt}${comprobante !== 'ninguno' ? ` | Solicita: ${comprobante.toUpperCase()}` : ''}`,
       subtotal: total,
       descuento: 0,
       total,
