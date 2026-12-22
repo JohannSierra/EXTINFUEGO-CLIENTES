@@ -345,16 +345,16 @@
           </div>
 
           <div style="display:flex; gap:8px; margin-bottom:8px;">
-            <button type="button" (click)="pedidoCliente.metodoPago = 'efectivo'"
+            <button type="button" (click)="setMetodoPago('efectivo')"
               [style.background]="pedidoCliente.metodoPago === 'efectivo' ? '#ef2929' : 'transparent'"
               [style.color]="pedidoCliente.metodoPago === 'efectivo' ? '#fff' : 'inherit'"
-              style="flex:1; padding:7px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.8rem; font-weight:700; cursor:pointer;">
+              style="flex:1; padding:8px; border-radius:10px; border:1px solid var(--app-border-color); font-size:0.82rem; font-weight:700; cursor:pointer;">
               Efectivo
             </button>
-            <button type="button" (click)="pedidoCliente.metodoPago = 'transferencia'"
+            <button type="button" (click)="setMetodoPago('transferencia')"
               [style.background]="pedidoCliente.metodoPago === 'transferencia' ? '#ef2929' : 'transparent'"
               [style.color]="pedidoCliente.metodoPago === 'transferencia' ? '#fff' : 'inherit'"
-              style="flex:1; padding:7px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.8rem; font-weight:700; cursor:pointer;">
+              style="flex:1; padding:8px; border-radius:10px; border:1px solid var(--app-border-color); font-size:0.82rem; font-weight:700; cursor:pointer;">
               Transferencia
             </button>
           </div>
@@ -376,22 +376,22 @@
             <div style="margin-top:4px;">
               <div style="font-size:0.78rem; font-weight:600; margin-bottom:6px; opacity:0.85;">¿Requiere comprobante?</div>
               <div style="display:flex; gap:6px;">
-                <button type="button" (click)="pedidoCliente.tipoComprobante = 'ninguno'"
+                <button type="button" (click)="setTipoComprobante('ninguno')"
                   [style.background]="pedidoCliente.tipoComprobante === 'ninguno' ? '#ef2929' : 'transparent'"
                   [style.color]="pedidoCliente.tipoComprobante === 'ninguno' ? '#fff' : 'inherit'"
-                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  style="flex:1; padding:7px 8px; border-radius:9px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
                   Sin comprobante
                 </button>
-                <button type="button" (click)="pedidoCliente.tipoComprobante = 'nota'"
+                <button type="button" (click)="setTipoComprobante('nota')"
                   [style.background]="pedidoCliente.tipoComprobante === 'nota' ? '#ef2929' : 'transparent'"
                   [style.color]="pedidoCliente.tipoComprobante === 'nota' ? '#fff' : 'inherit'"
-                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  style="flex:1; padding:7px 8px; border-radius:9px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
                   Nota
                 </button>
-                <button type="button" (click)="pedidoCliente.tipoComprobante = 'factura'"
+                <button type="button" (click)="setTipoComprobante('factura')"
                   [style.background]="pedidoCliente.tipoComprobante === 'factura' ? '#ef2929' : 'transparent'"
                   [style.color]="pedidoCliente.tipoComprobante === 'factura' ? '#fff' : 'inherit'"
-                  style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
+                  style="flex:1; padding:7px 8px; border-radius:9px; border:1px solid var(--app-border-color); font-size:0.76rem; font-weight:600; cursor:pointer;">
                   Factura
                 </button>
               </div>
@@ -408,9 +408,10 @@
                 style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
             </div>
 
-            <button type="button" class="whatsapp-cta-btn full-width" style="background:#ef2929;" [disabled]="enviandoPedido"
-              (click)="confirmarPedidoAutomatico()">
-              {{ enviandoPedido ? 'Registrando...' : 'Confirmar Pedido (Folio)' }}
+            <button type="button" [disabled]="enviandoPedido" (click)="confirmarPedidoAutomatico()"
+              style="width:100%; height:44px; margin-top:4px; border:none; border-radius:12px; background:linear-gradient(135deg,#ef2929,#dc2626); color:#fff; font-size:0.92rem; font-weight:800; letter-spacing:0.01em; display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; box-shadow:0 4px 14px rgba(239,41,41,0.32);">
+              <ion-icon name="checkmark-circle-outline" style="font-size:1.15rem;" aria-hidden="true"></ion-icon>
+              <span>{{ enviandoPedido ? 'Registrando pedido...' : 'Confirmar Pedido (Folio)' }}</span>
             </button>
           </div>
 

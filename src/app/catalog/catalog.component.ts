@@ -329,6 +329,16 @@ export class CatalogComponent implements OnInit, OnDestroy {
     this.confirmandoVaciar = false;
   }
 
+  setMetodoPago(metodo: 'efectivo' | 'transferencia'): void {
+    this.pedidoCliente.metodoPago = metodo;
+    this.cdr.detectChanges();
+  }
+
+  setTipoComprobante(tipo: 'ninguno' | 'nota' | 'factura'): void {
+    this.pedidoCliente.tipoComprobante = tipo;
+    this.cdr.detectChanges();
+  }
+
   confirmarPedidoAutomatico(): void {
     if (this.enviandoPedido) return;
     if (!this.pedidoCliente.nombre.trim() || !this.pedidoCliente.telefono.trim()) {
