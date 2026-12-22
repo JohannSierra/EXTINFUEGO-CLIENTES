@@ -42,7 +42,6 @@
       <button type="button" class="cart-header-btn" (click)="abrirCarrito()"
         [attr.aria-label]="'Abrir carrito (' + cartService.totalItems + ' artículos)'">
         <ion-icon name="cart-outline" aria-hidden="true"></ion-icon>
-        <span class="cart-btn-label">Carrito</span>
         <span class="cart-count-pill" *ngIf="cartService.totalItems > 0">{{ cartService.totalItems }}</span>
       </button>
     </div>
@@ -106,7 +105,8 @@
               {{ prod.tipo === 'paquete' ? 'Paquete' : (prod.categoria || 'Equipo contra incendio') }}
             </span>
             <span class="offer-badge-inline" *ngIf="getPrecioOfertaResumen(prod)">OFERTA</span>
-            <span class="in-cart-indicator" *ngIf="!getPrecioOfertaResumen(prod) && cartService.cantidadDeProducto(prod.id) > 0">
+            <span class="in-cart-indicator"
+              *ngIf="!getPrecioOfertaResumen(prod) && cartService.cantidadDeProducto(prod.id) > 0">
               En lista ({{ cartService.cantidadDeProducto(prod.id) }})
             </span>
           </div>
@@ -255,10 +255,12 @@
     <div class="dialog-body">
       <!-- Confirmación de Pedido Automático -->
       <div class="empty-cart-state" *ngIf="folioPedidoCreado" style="padding:28px 18px;">
-        <ion-icon name="checkmark-circle" style="font-size:56px; color:#10b981; margin-bottom:10px;" aria-hidden="true"></ion-icon>
+        <ion-icon name="checkmark-circle" style="font-size:56px; color:#10b981; margin-bottom:10px;"
+          aria-hidden="true"></ion-icon>
         <h3 style="margin:0 0 8px;">¡Tu pedido ha sido realizado!</h3>
         <p style="margin:0 0 10px; opacity:0.9;">En breve se comunicarán contigo para confirmar tu entrega.</p>
-        <div style="display:inline-block; padding:8px 14px; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:14px;">
+        <div
+          style="display:inline-block; padding:8px 14px; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:14px;">
           <strong>Folio: {{ folioPedidoCreado }}</strong>
           <div style="font-size:0.8rem; opacity:0.85; margin-top:2px;">
             Método de pago: {{ pedidoCliente.metodoPago === 'transferencia' ? 'Transferencia bancaria' : 'Efectivo' }}
@@ -339,7 +341,8 @@
         </ul>
 
         <footer class="cart-footer-cta">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.96rem;">
+          <div
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.96rem;">
             <span>Total estimado:</span>
             <strong>{{ cartService.totalPrecio | currency:'MXN':'symbol':'1.2-2' }}</strong>
           </div>
@@ -365,7 +368,8 @@
             Titular: Extinfuego S.A. de C.V.
           </div>
 
-          <div *ngIf="mostrandoFormPedido" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px; padding:10px; border-radius:10px; border:1px solid var(--app-border-color);">
+          <div *ngIf="mostrandoFormPedido"
+            style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px; padding:10px; border-radius:10px; border:1px solid var(--app-border-color);">
             <input type="text" [(ngModel)]="pedidoCliente.nombre" placeholder="Tu nombre completo *"
               style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
             <input type="tel" [(ngModel)]="pedidoCliente.telefono" placeholder="Teléfono / WhatsApp (10 dígitos) *"
@@ -374,7 +378,8 @@
               style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
 
             <div style="margin-top:4px;">
-              <div style="font-size:0.78rem; font-weight:600; margin-bottom:6px; opacity:0.85;">¿Requiere comprobante?</div>
+              <div style="font-size:0.78rem; font-weight:600; margin-bottom:6px; opacity:0.85;">¿Requiere comprobante?
+              </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" (click)="setTipoComprobante('ninguno')"
                   [style.background]="pedidoCliente.tipoComprobante === 'ninguno' ? '#ef2929' : 'transparent'"
@@ -397,7 +402,8 @@
               </div>
             </div>
 
-            <div *ngIf="pedidoCliente.tipoComprobante === 'factura'" style="display:flex; flex-direction:column; gap:6px; padding-top:4px;">
+            <div *ngIf="pedidoCliente.tipoComprobante === 'factura'"
+              style="display:flex; flex-direction:column; gap:6px; padding-top:4px;">
               <input type="text" [(ngModel)]="pedidoCliente.rfc" placeholder="RFC (opcional)"
                 style="padding:8px 10px; border-radius:8px; border:1px solid var(--app-border-color); background:var(--app-bg-input); color:var(--app-text-primary);" />
               <input type="text" [(ngModel)]="pedidoCliente.razonSocial" placeholder="Razón social"
@@ -415,7 +421,8 @@
             </button>
           </div>
 
-          <div *ngIf="folioPedidoCreado" style="margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(16,185,129,0.14); text-align:center;">
+          <div *ngIf="folioPedidoCreado"
+            style="margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(16,185,129,0.14); text-align:center;">
             <strong>¡Pedido registrado! Folio: {{ folioPedidoCreado }}</strong>
           </div>
 
